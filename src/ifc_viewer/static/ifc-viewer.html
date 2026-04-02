@@ -1,0 +1,805 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>IFC Viewer</title>
+  <link href="https://api.fontshare.com/v2/css?f[]=satoshi@400,500,700&display=swap" rel="stylesheet">
+  <style>
+    :root,
+    [data-theme="light"] {
+      --text-xs: clamp(0.75rem, 0.7rem + 0.25vw, 0.875rem);
+      --text-sm: clamp(0.875rem, 0.8rem + 0.35vw, 1rem);
+      --text-base: clamp(1rem, 0.95rem + 0.25vw, 1.125rem);
+      --text-lg: clamp(1.125rem, 1rem + 0.75vw, 1.5rem);
+      --text-xl: clamp(1.5rem, 1.2rem + 1.25vw, 2.25rem);
+      --space-1: 0.25rem;
+      --space-2: 0.5rem;
+      --space-3: 0.75rem;
+      --space-4: 1rem;
+      --space-5: 1.25rem;
+      --space-6: 1.5rem;
+      --space-8: 2rem;
+      --space-10: 2.5rem;
+      --space-12: 3rem;
+      --space-16: 4rem;
+      --radius-sm: 0.375rem;
+      --radius-md: 0.5rem;
+      --radius-lg: 0.75rem;
+      --radius-xl: 1rem;
+      --radius-full: 9999px;
+      --color-bg: #f7f6f2;
+      --color-surface: #f9f8f5;
+      --color-surface-2: #fbfbf9;
+      --color-surface-offset: #f3f0ec;
+      --color-border: #d4d1ca;
+      --color-divider: #dcd9d5;
+      --color-text: #28251d;
+      --color-text-muted: #6f6d67;
+      --color-text-faint: #9a9892;
+      --color-text-inverse: #f9f8f4;
+      --color-primary: #01696f;
+      --color-primary-hover: #0c4e54;
+      --color-primary-highlight: #cedcd8;
+      --shadow-sm: 0 1px 2px rgba(0, 0, 0, .06);
+      --shadow-md: 0 4px 12px rgba(0, 0, 0, .08);
+      --font-body: 'Satoshi', Inter, sans-serif;
+      --font-display: 'Satoshi', Inter, sans-serif;
+    }
+
+    [data-theme="dark"] {
+      --color-bg: #171614;
+      --color-surface: #1c1b19;
+      --color-surface-2: #201f1d;
+      --color-surface-offset: #22211f;
+      --color-border: #393836;
+      --color-divider: #262523;
+      --color-text: #e5e2dc;
+      --color-text-muted: #b0aca5;
+      --color-text-faint: #7c7872;
+      --color-text-inverse: #171614;
+      --color-primary: #4f98a3;
+      --color-primary-hover: #66aab4;
+      --color-primary-highlight: #313b3b;
+      --shadow-sm: 0 1px 2px rgba(0, 0, 0, .25);
+      --shadow-md: 0 8px 24px rgba(0, 0, 0, .28);
+    }
+
+    *,
+    *::before,
+    *::after {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0
+    }
+
+    html,
+    body {
+      height: 100%;
+      overflow: hidden
+    }
+
+    body {
+      min-height: 100dvh;
+      line-height: 1.55;
+      font-family: var(--font-body);
+      font-size: var(--text-base);
+      color: var(--color-text);
+      background: var(--color-bg);
+      -webkit-font-smoothing: antialiased
+    }
+
+    button,
+    input,
+    select {
+      font: inherit;
+      color: inherit
+    }
+
+    img,
+    svg,
+    canvas {
+      display: block;
+      max-width: 100%
+    }
+
+    a,
+    button,
+    input,
+    select {
+      transition: background .18s ease, color .18s ease, border-color .18s ease, box-shadow .18s ease
+    }
+
+    :focus-visible {
+      outline: 2px solid var(--color-primary);
+      outline-offset: 3px;
+      border-radius: var(--radius-sm)
+    }
+
+    .app {
+      display: grid;
+      grid-template-columns: 320px 1fr;
+      grid-template-rows: auto 1fr;
+      height: 100dvh
+    }
+
+    .sidebar {
+      grid-row: 1/-1;
+      overflow: auto;
+      overscroll-behavior: contain;
+      border-right: 1px solid var(--color-divider);
+      background: linear-gradient(180deg, var(--color-surface), var(--color-surface-2))
+    }
+
+    .topbar {
+      grid-column: 2;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: var(--space-4);
+      padding: var(--space-4) var(--space-5);
+      border-bottom: 1px solid var(--color-divider);
+      background: color-mix(in srgb, var(--color-surface) 88%, transparent);
+      backdrop-filter: blur(10px)
+    }
+
+    .viewer-shell {
+      grid-column: 2;
+      overflow: hidden;
+      display: grid;
+      grid-template-columns: 1fr 340px;
+      background: var(--color-bg)
+    }
+
+    .viewport {
+      position: relative;
+      min-width: 0;
+      background: radial-gradient(circle at top right, color-mix(in srgb, var(--color-primary) 12%, transparent), transparent 30%), var(--color-bg)
+    }
+
+    #viewer-container {
+      position: absolute;
+      inset: 0
+    }
+
+    .panel {
+      overflow: auto;
+      border-left: 1px solid var(--color-divider);
+      background: var(--color-surface)
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: var(--space-3);
+      padding: var(--space-5);
+      border-bottom: 1px solid var(--color-divider)
+    }
+
+    .logo {
+      width: 34px;
+      height: 34px;
+      border-radius: 10px;
+      display: grid;
+      place-items: center;
+      background: var(--color-primary-highlight);
+      color: var(--color-primary)
+    }
+
+    .logo svg {
+      width: 22px;
+      height: 22px
+    }
+
+    .brand h1 {
+      font-size: var(--text-lg);
+      line-height: 1.15
+    }
+
+    .muted {
+      color: var(--color-text-muted)
+    }
+
+    .section {
+      padding: var(--space-5);
+      display: grid;
+      gap: var(--space-4);
+      border-bottom: 1px solid var(--color-divider)
+    }
+
+    .section h2 {
+      font-size: var(--text-sm);
+      text-transform: uppercase;
+      letter-spacing: .08em;
+      color: var(--color-text-faint)
+    }
+
+    .dropzone {
+      display: grid;
+      gap: var(--space-3);
+      padding: var(--space-5);
+      border: 1px dashed color-mix(in srgb, var(--color-text) 18%, transparent);
+      border-radius: var(--radius-lg);
+      background: var(--color-surface-offset)
+    }
+
+    .dropzone.drag {
+      border-color: var(--color-primary);
+      background: color-mix(in srgb, var(--color-primary) 10%, var(--color-surface-offset))
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: .55rem;
+      min-height: 44px;
+      padding: .7rem 1rem;
+      border-radius: var(--radius-md);
+      border: 1px solid transparent;
+      cursor: pointer
+    }
+
+    .btn-primary {
+      background: var(--color-primary);
+      color: var(--color-text-inverse);
+      box-shadow: var(--shadow-sm)
+    }
+
+    .btn-primary:hover {
+      background: var(--color-primary-hover)
+    }
+
+    .btn-secondary {
+      background: var(--color-surface-2);
+      border-color: color-mix(in srgb, var(--color-text) 12%, transparent)
+    }
+
+    .btn-secondary:hover {
+      background: var(--color-surface-offset)
+    }
+
+    .btn-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: var(--space-3)
+    }
+
+    .stack {
+      display: grid;
+      gap: var(--space-3)
+    }
+
+    .stat-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: var(--space-3)
+    }
+
+    .stat {
+      padding: var(--space-4);
+      border: 1px solid color-mix(in srgb, var(--color-text) 10%, transparent);
+      border-radius: var(--radius-lg);
+      background: var(--color-surface-2);
+      box-shadow: var(--shadow-sm)
+    }
+
+    .stat .label {
+      font-size: var(--text-xs);
+      text-transform: uppercase;
+      letter-spacing: .08em;
+      color: var(--color-text-faint)
+    }
+
+    .stat .value {
+      font-size: var(--text-lg);
+      font-weight: 700
+    }
+
+    .tree,
+    .props {
+      display: grid;
+      gap: var(--space-2)
+    }
+
+    .tree-item,
+    .prop-item {
+      padding: var(--space-3);
+      border-radius: var(--radius-md);
+      background: var(--color-surface-2);
+      border: 1px solid color-mix(in srgb, var(--color-text) 8%, transparent)
+    }
+
+    .tree-item button {
+      width: 100%;
+      text-align: left;
+      background: none;
+      border: none;
+      cursor: pointer;
+      color: inherit
+    }
+
+    .tag {
+      display: inline-flex;
+      align-items: center;
+      gap: .35rem;
+      padding: .22rem .55rem;
+      border-radius: var(--radius-full);
+      font-size: var(--text-xs);
+      background: var(--color-primary-highlight);
+      color: var(--color-primary)
+    }
+
+    .search {
+      width: 100%;
+      min-height: 44px;
+      padding: .75rem .9rem;
+      border-radius: var(--radius-md);
+      border: 1px solid color-mix(in srgb, var(--color-text) 12%, transparent);
+      background: var(--color-surface-2)
+    }
+
+    .empty {
+      padding: var(--space-5);
+      color: var(--color-text-muted)
+    }
+
+    .overlay {
+      position: absolute;
+      left: var(--space-5);
+      bottom: var(--space-5);
+      display: flex;
+      flex-wrap: wrap;
+      gap: var(--space-3);
+      padding: var(--space-3);
+      border-radius: var(--radius-lg);
+      background: color-mix(in srgb, var(--color-surface) 86%, transparent);
+      backdrop-filter: blur(10px);
+      box-shadow: var(--shadow-md);
+      border: 1px solid color-mix(in srgb, var(--color-text) 8%, transparent)
+    }
+
+    .status {
+      font-size: var(--text-sm);
+      color: var(--color-text-muted)
+    }
+
+    .kbd {
+      padding: .18rem .42rem;
+      border-radius: 8px;
+      border: 1px solid color-mix(in srgb, var(--color-text) 12%, transparent);
+      background: var(--color-surface-2);
+      font-size: var(--text-xs)
+    }
+
+    @media (max-width: 980px) {
+      .app {
+        grid-template-columns: 1fr;
+        grid-template-rows: auto auto 1fr
+      }
+
+      .sidebar {
+        grid-row: auto;
+        border-right: none;
+        border-bottom: 1px solid var(--color-divider)
+      }
+
+      .topbar {
+        grid-column: auto
+      }
+
+      .viewer-shell {
+        grid-column: auto;
+        grid-template-columns: 1fr
+      }
+
+      .panel {
+        display: none
+      }
+    }
+  </style>
+</head>
+
+<body>
+  <div class="app">
+    <aside class="sidebar">
+      <div class="brand">
+        <div class="logo" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"
+            stroke-linejoin="round" aria-label="IFC viewer logo">
+            <path d="M4 9.5 12 5l8 4.5-8 4.5-8-4.5Z" />
+            <path d="M4 14.5 12 19l8-4.5" />
+            <path d="M12 5v14" />
+          </svg>
+        </div>
+        <div>
+          <h1>IFC Viewer</h1>
+          <p class="muted">Python-hosted BIM model browser</p>
+        </div>
+      </div>
+      <section class="section">
+        <h2>Model</h2>
+        <div id="dropzone" class="dropzone">
+          <div class="stack">
+            <strong>Open an IFC file</strong>
+            <p class="muted">Drag and drop a .ifc file here, or browse from disk.</p>
+          </div>
+          <input id="file-input" type="file" accept=".ifc,.ifczip,.ifcxml" />
+          <div class="btn-row">
+            <button id="sample-btn" class="btn btn-secondary">Load sample</button>
+            <button id="fit-btn" class="btn btn-primary">Fit model</button>
+          </div>
+        </div>
+        <p id="status" class="status">No model loaded.</p>
+      </section>
+      <section class="section">
+        <h2>Overview</h2>
+        <div class="stat-grid">
+          <div class="stat">
+            <div class="label">Project</div>
+            <div id="project-name" class="value">—</div>
+          </div>
+          <div class="stat">
+            <div class="label">Elements</div>
+            <div id="element-count" class="value">0</div>
+          </div>
+          <div class="stat">
+            <div class="label">Types</div>
+            <div id="type-count" class="value">0</div>
+          </div>
+          <div class="stat">
+            <div class="label">Selected</div>
+            <div id="selected-id" class="value">—</div>
+          </div>
+        </div>
+      </section>
+      <section class="section">
+        <h2>Spatial tree</h2>
+        <input id="tree-search" class="search" type="search" placeholder="Filter by name or type" />
+        <div id="tree" class="tree">
+          <div class="empty">Load a model to inspect hierarchy.</div>
+        </div>
+      </section>
+    </aside>
+    <header class="topbar">
+      <div class="stack" style="gap:.2rem">
+        <div class="tag">WebGL + IFC.js</div>
+        <div class="muted" style="font-size:var(--text-sm)">Orbit, select, isolate, inspect properties.</div>
+      </div>
+      <div style="display:flex;gap:.6rem;flex-wrap:wrap;align-items:center">
+        <button id="theme-toggle" class="btn btn-secondary" aria-label="Switch theme">Theme</button>
+        <button id="isolate-btn" class="btn btn-secondary">Isolate selection</button>
+        <button id="show-all-btn" class="btn btn-secondary">Show all</button>
+      </div>
+    </header>
+    <div class="viewer-shell">
+      <main class="viewport">
+        <div id="viewer-container"></div>
+        <div class="overlay">
+          <span class="kbd">Left drag: orbit</span>
+          <span class="kbd">Right drag: pan</span>
+          <span class="kbd">Wheel: zoom</span>
+          <span class="kbd">Double-click: select</span>
+        </div>
+      </main>
+      <aside class="panel">
+        <section class="section">
+          <h2>Selection</h2>
+          <div id="selection-summary" class="empty">No element selected.</div>
+        </section>
+        <section class="section">
+          <h2>Properties</h2>
+          <div id="props" class="props">
+            <div class="empty">Pick an element to view properties.</div>
+          </div>
+        </section>
+      </aside>
+    </div>
+  </div>
+
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://unpkg.com/three@0.160.0/build/three.module.js",
+        "three/examples/jsm/controls/OrbitControls.js": "https://unpkg.com/three@0.160.0/examples/jsm/controls/OrbitControls.js",
+        "three/examples/jsm/utils/BufferGeometryUtils": "https://unpkg.com/three@0.160.0/examples/jsm/utils/BufferGeometryUtils.js",
+        "web-ifc": "https://unpkg.com/web-ifc@0.0.68/web-ifc-api.js"
+      }
+    }
+  </script>
+
+  <script type="module">
+    import * as THREE from 'three';
+    import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
+    import { IFCLoader } from 'https://unpkg.com/web-ifc-three@0.0.126/IFCLoader.js';
+
+    const state = {
+      model: null,
+      selectedExpressId: null,
+      subsets: new Map(),
+      hiddenIds: new Set(),
+      modelStats: { projectName: '—', total: 0, types: 0 },
+      treeItems: []
+    };
+
+    const els = {
+      container: document.getElementById('viewer-container'),
+      fileInput: document.getElementById('file-input'),
+      dropzone: document.getElementById('dropzone'),
+      status: document.getElementById('status'),
+      projectName: document.getElementById('project-name'),
+      elementCount: document.getElementById('element-count'),
+      typeCount: document.getElementById('type-count'),
+      selectedId: document.getElementById('selected-id'),
+      tree: document.getElementById('tree'),
+      props: document.getElementById('props'),
+      treeSearch: document.getElementById('tree-search'),
+      selectionSummary: document.getElementById('selection-summary')
+    };
+
+    const scene = new THREE.Scene();
+    scene.background = new THREE.Color(getComputedStyle(document.documentElement).getPropertyValue('--color-bg').trim());
+    const camera = new THREE.PerspectiveCamera(60, 2, 0.1, 2000);
+    camera.position.set(14, 12, 14);
+    const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    els.container.appendChild(renderer.domElement);
+
+    const controls = new OrbitControls(camera, renderer.domElement);
+    controls.enableDamping = true;
+    controls.target.set(0, 2, 0);
+
+    const hemi = new THREE.HemisphereLight(0xffffff, 0x6b7280, 1.25);
+    scene.add(hemi);
+    const dir = new THREE.DirectionalLight(0xffffff, 1.15);
+    dir.position.set(10, 18, 8);
+    scene.add(dir);
+    scene.add(new THREE.GridHelper(60, 60, 0x3f5259, 0x2b3438));
+    const axes = new THREE.AxesHelper(5);
+    scene.add(axes);
+
+    const loader = new IFCLoader();
+    loader.ifcManager.setWasmPath('https://unpkg.com/web-ifc@0.0.68/');
+    loader.ifcManager.applyWebIfcConfig?.({ COORDINATE_TO_ORIGIN: true });
+
+    const raycaster = new THREE.Raycaster();
+    const mouse = new THREE.Vector2();
+
+    function resize() {
+      const { clientWidth, clientHeight } = els.container;
+      camera.aspect = clientWidth / clientHeight;
+      camera.updateProjectionMatrix();
+      renderer.setSize(clientWidth, clientHeight, false);
+    }
+    new ResizeObserver(resize).observe(els.container);
+
+    function animate() {
+      controls.update();
+      renderer.render(scene, camera);
+      requestAnimationFrame(animate);
+    }
+    animate();
+
+    function setStatus(text) { els.status.textContent = text; }
+
+    function fitModel() {
+      if (!state.model) return;
+      const box = new THREE.Box3().setFromObject(state.model);
+      const size = box.getSize(new THREE.Vector3());
+      const center = box.getCenter(new THREE.Vector3());
+      const maxDim = Math.max(size.x, size.y, size.z) || 10;
+      const dist = maxDim * 1.4;
+      camera.position.copy(center.clone().add(new THREE.Vector3(dist, dist * 0.8, dist)));
+      controls.target.copy(center);
+      controls.update();
+    }
+
+    async function clearModel() {
+      if (state.model) {
+        scene.remove(state.model);
+        state.model.geometry?.dispose?.();
+        state.model.material?.dispose?.();
+      }
+      state.model = null;
+      state.selectedExpressId = null;
+      state.subsets.forEach(sub => scene.remove(sub));
+      state.subsets.clear();
+      state.hiddenIds.clear();
+      els.tree.innerHTML = '<div class="empty">Load a model to inspect hierarchy.</div>';
+      els.props.innerHTML = '<div class="empty">Pick an element to view properties.</div>';
+      els.selectionSummary.textContent = 'No element selected.';
+      els.selectedId.textContent = '—';
+      els.projectName.textContent = '—';
+      els.elementCount.textContent = '0';
+      els.typeCount.textContent = '0';
+    }
+
+    function propertyRow(label, value) {
+      const div = document.createElement('div');
+      div.className = 'prop-item';
+      div.innerHTML = `<strong>${label}</strong><div class="muted">${value ?? '—'}</div>`;
+      return div;
+    }
+
+    function renderTree(items) {
+      const q = els.treeSearch.value.trim().toLowerCase();
+      const filtered = !q ? items : items.filter(item => (item.label + ' ' + item.type).toLowerCase().includes(q));
+      if (!filtered.length) {
+        els.tree.innerHTML = '<div class="empty">No matching items.</div>';
+        return;
+      }
+      els.tree.innerHTML = '';
+      filtered.slice(0, 250).forEach(item => {
+        const row = document.createElement('div');
+        row.className = 'tree-item';
+        const btn = document.createElement('button');
+        btn.innerHTML = `<strong>${item.label}</strong><div class="muted">${item.type} · #${item.expressID}</div>`;
+        btn.addEventListener('click', () => selectById(item.expressID));
+        row.appendChild(btn);
+        els.tree.appendChild(row);
+      });
+    }
+
+    async function summariseModel(modelID) {
+      const spatial = await loader.ifcManager.getSpatialStructure(modelID, true);
+      const items = [];
+      const types = new Set();
+      let projectName = spatial?.Name?.value || spatial?.name || 'Unnamed project';
+
+      function walk(node) {
+        if (!node) return;
+        if (typeof node.expressID === 'number') {
+          const label = node.Name?.value || node.name || `Item ${node.expressID}`;
+          const type = node.type || 'IFCENTITY';
+          items.push({ expressID: node.expressID, label, type });
+          types.add(type);
+        }
+        (node.children || []).forEach(walk);
+      }
+      walk(spatial);
+      state.treeItems = items;
+      state.modelStats = { projectName, total: items.length, types: types.size };
+      els.projectName.textContent = projectName;
+      els.elementCount.textContent = String(items.length);
+      els.typeCount.textContent = String(types.size);
+      renderTree(items);
+    }
+
+    async function loadIfcFromURL(url, label = 'model.ifc') {
+      await clearModel();
+      setStatus(`Loading ${label}...`);
+
+      let objectUrl = null;
+      try {
+        const response = await fetch(url);
+        if (!response.ok) {
+          throw new Error(`${response.status} ${response.statusText}`);
+        }
+
+        const buffer = await response.arrayBuffer();
+        objectUrl = URL.createObjectURL(new Blob([buffer]));
+
+        const model = await loader.loadAsync(objectUrl);
+        state.model = model;
+        scene.add(model);
+        fitModel();
+        await summariseModel(model.modelID);
+        setStatus(`Loaded ${label}`);
+      } catch (err) {
+        setStatus(`Failed to load ${label}: ${err?.message || err}`);
+        throw err;
+      } finally {
+        if (objectUrl) URL.revokeObjectURL(objectUrl);
+      }
+    }
+
+    async function loadIfcFile(file) {
+      const url = URL.createObjectURL(file);
+      try {
+        await loadIfcFromURL(url, file.name);
+      } finally {
+        setTimeout(() => URL.revokeObjectURL(url), 120000);
+      }
+    }
+
+    async function selectById(expressID) {
+      if (!state.model) return;
+      const modelID = state.model.modelID;
+      state.selectedExpressId = expressID;
+      els.selectedId.textContent = String(expressID);
+
+      const previous = state.subsets.get('selection');
+      if (previous) scene.remove(previous);
+      const subset = loader.ifcManager.createSubset({
+        modelID,
+        ids: [expressID],
+        material: new THREE.MeshLambertMaterial({ transparent: true, opacity: 0.9, color: 0xffb703, depthTest: true }),
+        scene,
+        removePrevious: true,
+        customID: 'selection'
+      });
+      state.subsets.set('selection', subset);
+
+      const props = await loader.ifcManager.getItemProperties(modelID, expressID, true);
+      els.selectionSummary.innerHTML = `<strong>${props?.Name?.value || props?.LongName?.value || 'Selected element'}</strong><div class="muted">${props?.type || 'IFCENTITY'} · #${expressID}</div>`;
+      els.props.innerHTML = '';
+      const preferredKeys = ['GlobalId', 'Name', 'Description', 'ObjectType', 'PredefinedType', 'LongName', 'Tag'];
+      preferredKeys.forEach(key => {
+        const raw = props?.[key];
+        const value = raw && typeof raw === 'object' && 'value' in raw ? raw.value : raw;
+        if (value !== undefined) els.props.appendChild(propertyRow(key, value));
+      });
+      if (!els.props.children.length) els.props.innerHTML = '<div class="empty">No simple properties exposed for this item.</div>';
+    }
+
+    async function pick(event) {
+      if (!state.model) return;
+      const rect = renderer.domElement.getBoundingClientRect();
+      mouse.x = ((event.clientX - rect.left) / rect.width) * 2 - 1;
+      mouse.y = -((event.clientY - rect.top) / rect.height) * 2 + 1;
+      raycaster.setFromCamera(mouse, camera);
+      const intersects = raycaster.intersectObject(state.model, true);
+      if (!intersects.length) return;
+      const found = await loader.ifcManager.getExpressId(intersects[0].object.geometry, intersects[0].faceIndex);
+      if (typeof found === 'number') selectById(found);
+    }
+    renderer.domElement.addEventListener('dblclick', pick);
+
+    document.getElementById('fit-btn').addEventListener('click', fitModel);
+    document.getElementById('show-all-btn').addEventListener('click', async () => {
+      if (!state.model) return;
+      loader.ifcManager.removeFromSubset(state.model.modelID, [...state.hiddenIds], 'hidden');
+      state.hiddenIds.clear();
+      setStatus('All elements visible.');
+    });
+    document.getElementById('isolate-btn').addEventListener('click', async () => {
+      if (!state.model || state.selectedExpressId == null) return;
+      const ids = state.treeItems.map(x => x.expressID).filter(id => id !== state.selectedExpressId).slice(0, 5000);
+      state.hiddenIds = new Set(ids);
+      loader.ifcManager.createSubset({
+        modelID: state.model.modelID,
+        ids,
+        material: new THREE.MeshBasicMaterial({ transparent: true, opacity: 0.06, color: 0x7c7c7c, depthWrite: false }),
+        scene,
+        removePrevious: true,
+        customID: 'hidden'
+      });
+      setStatus(`Isolated #${state.selectedExpressId}`);
+    });
+
+    els.fileInput.addEventListener('change', e => {
+      const file = e.target.files?.[0];
+      if (file) loadIfcFile(file).catch(err => setStatus(`Failed to load file: ${err.message}`));
+    });
+    ['dragenter', 'dragover'].forEach(type => els.dropzone.addEventListener(type, e => { e.preventDefault(); els.dropzone.classList.add('drag'); }));
+    ['dragleave', 'drop'].forEach(type => els.dropzone.addEventListener(type, e => { e.preventDefault(); els.dropzone.classList.remove('drag'); }));
+    els.dropzone.addEventListener('drop', e => {
+      const file = e.dataTransfer?.files?.[0];
+      if (file) loadIfcFile(file).catch(err => setStatus(`Failed to load file: ${err.message}`));
+    });
+    els.treeSearch.addEventListener('input', () => renderTree(state.treeItems));
+
+    document.getElementById('sample-btn').addEventListener('click', () => {
+      loadIfcFromURL('/data/Building-Architecture.ifc', 'Building-Architecture.ifc')
+        .catch(err => setStatus(`Failed to load sample: ${err.message}`));
+    });
+
+    const themeToggle = document.getElementById('theme-toggle');
+    let mode = matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+    document.documentElement.setAttribute('data-theme', mode);
+    themeToggle.addEventListener('click', () => {
+      mode = mode === 'dark' ? 'light' : 'dark';
+      document.documentElement.setAttribute('data-theme', mode);
+      scene.background = new THREE.Color(getComputedStyle(document.documentElement).getPropertyValue('--color-bg').trim());
+    });
+
+    // Auto-load the built-in IFC file if available
+    const defaultIfcUrl = '/data/Building-Architecture.ifc';
+    loadIfcFromURL(defaultIfcUrl, 'Building-Architecture.ifc')
+      .then(() => setStatus('Loaded default model data/Building-Architecture.ifc'))
+      .catch(err => setStatus(`Automatic model load failed: ${err?.message || err}`));
+  </script>
+</body>
+
+</html>
